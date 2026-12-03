@@ -1,0 +1,15 @@
+"use client";
+import { useMemo, useState } from "react";
+import { AlertTriangle, Target, Trash2 } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
+import { useBudgets } from "@/context/BudgetContext";
+import { useTransactions } from "@/context/TransactionContext";
+import { money } from "@/components/common/format";
+const categories=["Food","Transport","Shopping","Bills","Entertainment","Health","Other"];
+export default function BudgetsPage(){
+ const {budgets,addBudget,deleteBudget}=useBudgets();const {transactions}=useTransactions();
+ const [category,setCategory]=useState("Food");const [limit,setLimit]=useState("");
+ const spentByCategory=useMemo(()=>{const now=new Date();const month=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;return transactions.filter(t=>t.type==="expense"&&String(t.date).startsWith(month)).reduce((a,t)=>({...a,[t.category]:(a[t.category]||0)+Number(t.amount)}),{});},[transactions]);
+ function submit(e){e.preventDefault();if(Number(limit)>0){addBudget({category,limit:Number(limit)});setLimit("");}}
+ return <><PageHeader title="Budgets" subtitle="Set monthly spending limits and keep your expenses on track."/><section className="panel mb-6 p-5"><h2 className="mb-4 font-bold">Create or update a category budget</h2><form onSubmit={submit} className="grid gap-3 md:grid-cols-3"><select className="field" value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select><input className="field" type="number" min="1" step="0.01" placeholder="Monthly limit" value={limit} onChange={e=>setLimit(e.target.value)}/><button className="btn">Save budget</button></form></section><div className="mb-4 flex items-center gap-2"><Target className="text-violet-600"/><h2 className="font-bold">This month's budgets</h2></div>{budgets.length===0?<section className="panel p-8 text-center text-slate-500">No budgets yet. Create one above.</section>:<div className="grid gap-4 md:grid-cols-2">{budgets.map(b=>{const spent=spentByCategory[b.category]||0;const pct=b.limit?spent/b.limit*100:0;const over=pct>=100;return <section key={b.id} className="panel p-5"><div className="flex items-start justify-between"><div><h3 className="font-bold">{b.category}</h3><p className="mt-1 text-sm text-slate-500">{money(spent)} spent of {money(b.limit)}</p></div><button onClick={()=>deleteBudget(b.id)} aria-label="Delete budget" className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={17}/></button></div><div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${over?"bg-rose-500":"bg-violet-500"}`} style={{width:`${Math.min(pct,100)}%`}}/></div><div className="mt-3 flex items-center justify-between text-sm"><span className={over?"font-semibold text-rose-600":"text-slate-500"}>{over?<><AlertTriangle className="mr-1 inline" size={15}/>Limit exceeded</>:`${Math.max(0,100-pct).toFixed(0)}% remaining`}</span><span className="font-semibold">{pct.toFixed(0)}%</span></div></section>;})}</div>}</>;
+}
