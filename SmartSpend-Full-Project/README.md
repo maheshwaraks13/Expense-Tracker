@@ -38,26 +38,6 @@ This build adds account registration/sign-in, protected per-user financial recor
 
 If you change `.env.local`, stop the development server with `Ctrl+C` and run `npm run dev` again.
 
-## What's included
-
-### Phase 8 — Authentication and data security
-- Registration and sign-in with email and password.
-- Passwords hashed with bcrypt (never stored as plain text).
-- Signed seven-day sessions stored in HTTP-only, SameSite=Lax cookies.
-- Sign-out.
-- Transaction and budget APIs require a valid session.
-- Every transaction and budget query, update, and deletion is scoped to the signed-in user's ID.
-- AI insights are generated from the signed-in user's saved transactions on the server. The browser cannot submit another user's transaction list to the AI endpoint.
-
-### Phase 9 — Profile and settings
-- Update profile name.
-- View the account email used for sign-in.
-- Change password after verifying the current password.
-- Choose INR, USD, EUR, or GBP as the display currency.
-
-## Existing MongoDB records from Phase 7
-
-When the **first account** is registered, existing Phase 7 transactions and budgets that do not yet have a `userId` are assigned to that first account. This preserves the previous single-user project's records. Later accounts cannot see those records. Records that already have an owner are not reassigned.
 
 ## Important notes
 
