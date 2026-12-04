@@ -17,8 +17,7 @@ export default function AIInsightsPage() {
     try {
       const response = await fetch("/api/ai-insights", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transactions }),
+        
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to generate insights.");
@@ -35,7 +34,7 @@ export default function AIInsightsPage() {
     <section className="panel p-6">
       <div className="flex items-start gap-3">
         <span className="rounded-xl bg-violet-100 p-3 text-violet-700"><Sparkles size={22} /></span>
-        <div><h2 className="font-bold">Your personal spending assistant</h2><p className="mt-1 text-sm leading-6 text-slate-500">Gemini reviews your saved transaction descriptions, categories, dates and amounts to identify useful patterns. Amounts are interpreted as Indian rupees (INR).</p></div>
+        <div><h2 className="font-bold">Your personal spending assistant</h2><p className="mt-1 text-sm leading-6 text-slate-500">Gemini reviews your saved transaction descriptions, categories, dates and amounts to identify useful patterns. Amounts use your selected display currency.</p></div>
       </div>
       <button className="btn mt-5 inline-flex items-center gap-2" onClick={generate} disabled={loading || transactions.length === 0}>
         <RefreshCw size={16} className={loading ? "animate-spin" : ""} />

@@ -2,78 +2,45 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectToDatabase from "@/lib/mongodb";
 import Budget from "@/models/Budget";
-
+import { getCurrentUser } from "@/lib/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function currentError(error) {
+function fail(error) {
   console.error("Budgets API error:", error);
-  const missingConfig = error.message?.includes("MONGODB_URI is not configured");
-  return NextResponse.json(
-    { error: missingConfig ? error.message : "Could not access budgets in MongoDB. Check your Atlas connection and network access." },
-    { status: missingConfig ? 503 : 500 }
-  );
+  const missing = error.message?.includes("MONGODB_URI") || error.message?.includes("AUTH_SECRET");
+  return NextResponse.json({ error: missing ? error.message : "Could not access budgets. Check your database connection." }, { status: missing ? 503 : 500 });
 }
-
 export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
   try {
     await connectToDatabase();
-    const budgets = await Budget.find().sort({ createdAt: -1 }).lean();
-    return NextResponse.json(budgets.map((item) => ({
-      id: item._id.toString(),
-      category: item.category,
-      limit: item.limit,
-      month: item.month,
-    })));
-  } catch (error) {
-    return currentError(error);
-  }
+    const items = await Budget.find({ userId: user.id }).sort({ createdAt: -1 }).lean();
+    return NextResponse.json(items.map(x => ({ id: x._id.toString(), category: x.category, limit: x.limit, month: x.month })));
+  } catch (e) { return fail(e); }
 }
-
 export async function POST(request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
   try {
-    const body = await request.json();
-    const category = typeof body.category === "string" ? body.category.trim() : "";
-    const limit = Number(body.limit);
-    const month = body.month;
-
-    if (!category || category.length > 50 || !Number.isFinite(limit) || limit <= 0 ||
-        typeof month !== "string" || !/^\d{4}-\d{2}$/.test(month)) {
-      return NextResponse.json({ error: "Please provide a valid category, positive limit and month (YYYY-MM)." }, { status: 400 });
-    }
-
+    const b = await request.json();
+    const category = typeof b.category === "string" ? b.category.trim() : "";
+    const limit = Number(b.limit);
+    if (!category || category.length > 50 || !Number.isFinite(limit) || limit <= 0 || typeof b.month !== "string" || !/^\d{4}-\d{2}$/.test(b.month)) return NextResponse.json({ error: "Please provide a valid category, positive limit and month." }, { status: 400 });
     await connectToDatabase();
-    const budget = await Budget.findOneAndUpdate(
-      { category, month },
-      { $set: { limit } },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
-    );
-
-    return NextResponse.json({
-      id: budget._id.toString(),
-      category: budget.category,
-      limit: budget.limit,
-      month: budget.month,
-    }, { status: 200 });
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
-    }
-    return currentError(error);
-  }
+    const x = await Budget.findOneAndUpdate({ userId: user.id, category, month: b.month }, { $set: { limit } }, { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true });
+    return NextResponse.json({ id: x._id.toString(), category: x.category, limit: x.limit, month: x.month });
+  } catch (e) { if (e instanceof SyntaxError) return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); return fail(e); }
 }
-
 export async function DELETE(request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+  const id = new URL(request.url).searchParams.get("id");
+  if (!id || !mongoose.isValidObjectId(id)) return NextResponse.json({ error: "A valid budget ID is required." }, { status: 400 });
   try {
-    const id = new URL(request.url).searchParams.get("id");
-    if (!id || !mongoose.isValidObjectId(id)) {
-      return NextResponse.json({ error: "A valid budget ID is required." }, { status: 400 });
-    }
     await connectToDatabase();
-    const deleted = await Budget.findByIdAndDelete(id);
+    const deleted = await Budget.findOneAndDelete({ _id: id, userId: user.id });
     if (!deleted) return NextResponse.json({ error: "Budget not found." }, { status: 404 });
     return NextResponse.json({ success: true, id });
-  } catch (error) {
-    return currentError(error);
-  }
+  } catch (e) { return fail(e); }
 }

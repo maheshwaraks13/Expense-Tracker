@@ -15,7 +15,9 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "recharts": "^2.15.0",
-    "mongoose": "^8.9.5"
+    "mongoose": "^8.9.5",
+    "bcryptjs": "^2.4.3",
+    "jose": "^5.9.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.14",

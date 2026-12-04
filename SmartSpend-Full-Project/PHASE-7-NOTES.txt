@@ -1,6 +1,0 @@
-Phase 7 frontend integration:
-- Transaction and budget contexts now use the Next.js API routes backed by MongoDB.
-- Existing localStorage records are migrated once when the cloud collection is empty.
-- `npm install` is required after extraction.
-- `.env.local` is intentionally not included. Re-create it using README instructions.
-- API routes currently have no authentication or per-user data isolation. Do not deploy publicly until this is implemented.

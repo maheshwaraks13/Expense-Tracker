@@ -1,23 +1,7 @@
 import "./globals.css";
-import { TransactionProvider } from "@/context/TransactionContext";
-import { BudgetProvider } from "@/context/BudgetContext";
-import AppShell from "@/components/layout/AppShell";
-
-export const metadata = {
-  title: "SmartSpend",
-  description: "Personal finance dashboard",
-};
-
+import { AuthProvider } from "@/context/AuthContext";
+import AppProviders from "@/components/auth/AppProviders";
+export const metadata = { title: "SmartSpend", description: "Personal finance dashboard" };
 export default function RootLayout({ children }) {
-  return (
-    <html lang="en">
-      <body>
-        <TransactionProvider>
-          <BudgetProvider>
-            <AppShell>{children}</AppShell>
-          </BudgetProvider>
-        </TransactionProvider>
-      </body>
-    </html>
-  );
+  return <html lang="en"><body><AuthProvider><AppProviders>{children}</AppProviders></AuthProvider></body></html>;
 }
