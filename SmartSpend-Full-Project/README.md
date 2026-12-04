@@ -1,6 +1,6 @@
-# SmartSpend — Combined Phase 8 + 9
+# SmartSpend 
 
-This build adds account registration/sign-in, protected per-user financial records, profile settings, password changes, and display-currency preferences to the Phase 7 MongoDB app.
+This build adds account registration/sign-in, protected per-user financial records, profile settings, password changes, and display-currency preferences to the
 
 ## Setup
 
