@@ -5,6 +5,9 @@ import Transaction from "@/models/Transaction";
 import { getCurrentUser } from "@/lib/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+function transactionType(category, type) {
+  return category.trim().toLowerCase() === "salary" ? "income" : type;
+}
 function fail(error) {
   console.error("Transactions API error:", error);
   const missing = error.message?.includes("MONGODB_URI") || error.message?.includes("AUTH_SECRET");
@@ -16,7 +19,7 @@ export async function GET() {
   try {
     await connectToDatabase();
     const items = await Transaction.find({ userId: user.id }).sort({ createdAt: -1 }).lean();
-    return NextResponse.json(items.map(x => ({ id: x._id.toString(), title: x.title, amount: x.amount, category: x.category, type: x.type, date: x.date })));
+    return NextResponse.json(items.map(x => ({ id: x._id.toString(), title: x.title, amount: x.amount, category: x.category, type: transactionType(x.category, x.type), date: x.date })));
   } catch (e) { return fail(e); }
 }
 export async function POST(request) {
@@ -29,7 +32,8 @@ export async function POST(request) {
     const amount = Number(b.amount);
     if (!title || title.length > 100 || !category || category.length > 50 || !Number.isFinite(amount) || amount <= 0 || !["income", "expense"].includes(b.type) || typeof b.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(b.date)) return NextResponse.json({ error: "Please provide a valid title, positive amount, category, type and date." }, { status: 400 });
     await connectToDatabase();
-    const x = await Transaction.create({ userId: user.id, title, amount, category, type: b.type, date: b.date });
+    const type = transactionType(category, b.type);
+    const x = await Transaction.create({ userId: user.id, title, amount, category, type, date: b.date });
     return NextResponse.json({ id: x._id.toString(), title: x.title, amount: x.amount, category: x.category, type: x.type, date: x.date }, { status: 201 });
   } catch (e) { if (e instanceof SyntaxError) return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); return fail(e); }
 }
